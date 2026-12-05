@@ -75,8 +75,20 @@ public partial class WeatherHome
     {
         try
         {
-            measurement = await TemperatureService.GetLatestMeasurementAsync();
-            todaysMeasurements = await TemperatureService.GetTodaysMeasurementsAsync();
+            var latestMeasurementTask = TemperatureService.GetLatestMeasurementAsync();
+            var todaysMeasurementsTask = TemperatureService.GetTodaysMeasurementsAsync();
+            try
+            {
+                await Task.WhenAll(latestMeasurementTask, todaysMeasurementsTask);
+            }
+            finally
+            {
+                if (latestMeasurementTask.IsCompletedSuccessfully)
+                {
+                    measurement = latestMeasurementTask.Result;
+                }
+            }
+            todaysMeasurements = await todaysMeasurementsTask;
 
             accumulatedRainfall = 0;
             elapsedRainfallTime = TimeSpan.Zero;
@@ -120,7 +132,7 @@ public partial class WeatherHome
                     .ToList();
             }
 
-                    UpdateDaylightCardData();
+            UpdateDaylightCardData();
 
             // Update the next cache refresh time estimation.
             nextCacheRefresh = DateTime.Now.Add(cacheDuration);
@@ -210,27 +222,41 @@ public partial class WeatherHome
             recentRainfallErrorMessage = $"Unable to load recent rainfall: {ex.Message}";
             Console.Error.WriteLine(recentRainfallErrorMessage);
         }
+        finally
+        {
+            isRecentRainfallLoading = false;
+        }
     }
 
     private async Task LoadHistoricalDailyRecord()
     {
+        var requestId = ++historicalDailyRequestId;
         try
         {
             isHistoricalDailyLoading = true;
             historicalDailyErrorMessage = null;
 
             var (record, errorMessage) = await TemperatureService.GetHistoricalDailyRecordAsync(selectedHistoricalDate, historicalLocation);
-            historicalDailyRecord = record;
-            historicalDailyErrorMessage = errorMessage;
+            if (requestId == historicalDailyRequestId)
+            {
+                historicalDailyRecord = record;
+                historicalDailyErrorMessage = errorMessage;
+            }
         }
         catch (Exception ex)
         {
-            historicalDailyErrorMessage = $"Unable to load historical daily record: {ex.Message}";
-            Console.Error.WriteLine(historicalDailyErrorMessage);
+            Console.Error.WriteLine($"Unable to load historical daily record: {ex.Message}");
+            if (requestId == historicalDailyRequestId)
+            {
+                historicalDailyErrorMessage = $"Unable to load historical daily record: {ex.Message}";
+            }
         }
         finally
         {
-            isHistoricalDailyLoading = false;
+            if (requestId == historicalDailyRequestId)
+            {
+                isHistoricalDailyLoading = false;
+            }
         }
     }
 

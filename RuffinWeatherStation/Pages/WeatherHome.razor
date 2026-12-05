@@ -7,7 +7,8 @@
         <div>
             <h4 class="alert-heading mb-1">RWS</h4>
             <p class="mb-2">v2.2.4</p> 
-            <p class="mb-0">Latest update: Fixed formatting issue in rainmeter.
+            <p class="mb-0">Latest update: Fixed formatting issue in rainmeter, and massively sped up the site
+                by making data fetch calls asynchronous 🫨
 
                 The next update will be code only, we're going to experiment with a newer, smaller language model for reporting.
 
@@ -302,7 +303,11 @@ else
                         <small class="rainfall-card-subtitle"><span class="rain-emoji" aria-hidden="true">💧</span> Daily accumulation for the last @recentRainfallDays days</small>
                     </div>
                     <div class="card-body">
-                        @if (!string.IsNullOrEmpty(recentRainfallErrorMessage))
+                        @if (isRecentRainfallLoading)
+                        {
+                            <p class="text-muted mb-0">Loading recent rainfall...</p>
+                        }
+                        else if (!string.IsNullOrEmpty(recentRainfallErrorMessage))
                         {
                             <div class="alert alert-warning mb-0">@recentRainfallErrorMessage</div>
                         }

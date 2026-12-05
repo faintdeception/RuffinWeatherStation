@@ -19,6 +19,7 @@ public partial class WeatherHome
     private List<TodayRainfallDataPoint>? rainfallData;
     private WeatherAnalysisResult? recentRainfallAnalysis;
     private string? recentRainfallErrorMessage;
+    private bool isRecentRainfallLoading = true;
     private HistoricalDailyRecordResponse? historicalDailyRecord;
     private string? historicalDailyErrorMessage;
     private bool isHistoricalDailyLoading = true;
@@ -30,6 +31,9 @@ public partial class WeatherHome
     private DateTime? firstMeasurementTime;
     private int analysisPeriod = 7; // Default to 7-day analysis
     private int analysisHours = 1; // Default to 1-hour analysis for recent data
+    private int analysisRequestId;
+    private int recentAnalysisRequestId;
+    private int historicalDailyRequestId;
     private bool showShortTermAnalysis = true; // Default to short-term analysis view
     private readonly int deviceOfflineThresholdMinutes = 10; // Consider device offline after 10 minutes of no updates
     private bool isLoading = true;
@@ -38,10 +42,10 @@ public partial class WeatherHome
     private string? userTimeZone; // Store user's timezone
     private NwsAlertSummaryData? homeAlertSummary;
     private List<NwsAlertSnapshotData> attentionAlerts = new();
-    private bool isAlertSummaryLoading;
+    private bool isAlertSummaryLoading = true;
     private string? alertSummaryLoadError;
     private NwsForecastData? homeForecastSummary;
-    private bool isForecastLoading;
+    private bool isForecastLoading = true;
     private string? forecastLoadError;
     private List<DataPoint> todayLightLevels = new();
     private List<DataPoint> recentLightLevels = new();
@@ -56,25 +60,26 @@ public partial class WeatherHome
         // Get user's timezone first.
         await GetUserTimeZone();
 
-        await LoadData();
-        await LoadHistoricalDailyRecord();
+        await Task.WhenAll(
+            RefreshWhenLoaded(LoadData()),
+            RefreshWhenLoaded(LoadHistoricalDailyRecord()),
+            RefreshWhenLoaded(LoadPredictionData()),
+            RefreshWhenLoaded(LoadHomeAttentionAlerts()),
+            RefreshWhenLoaded(LoadHomeForecastSummary()),
+            RefreshWhenLoaded(AnalyzeRecentPeriod(analysisHours)),
+            RefreshWhenLoaded(LoadRecentRainfallAnalysis()),
+            RefreshWhenLoaded(AnalyzePeriod(analysisPeriod)));
+    }
 
-        // Load the prediction data.
-        await LoadPredictionData();
-
-        // Surface high-risk CAP combinations from the latest NWS snapshot on the Home dashboard.
-        await LoadHomeAttentionAlerts();
-
-        // Load compact NWS forecast for near-term planning context.
-        await LoadHomeForecastSummary();
-
-        // Start with short-term (recent) analysis.
-        await AnalyzeRecentPeriod(analysisHours);
-
-        // Load dedicated rainfall overview data for garden planning.
-        await LoadRecentRainfallAnalysis();
-
-        // Also load long-term analysis in background.
-        await AnalyzePeriod(analysisPeriod);
+    private async Task RefreshWhenLoaded(Task loadingTask)
+    {
+        try
+        {
+            await loadingTask;
+        }
+        finally
+        {
+            await InvokeAsync(StateHasChanged);
+        }
     }
 }
