@@ -72,10 +72,26 @@
             }
             else
             {
-                <div class="nws-forecast-strip" aria-label="Forecast periods">
-                    @foreach (var period in periodsForDisplay)
+                @if (UseMobileSelector)
+                {
+                    <div class="nws-forecast-selector" role="radiogroup" aria-label="Choose a forecast period">
+                        @for (var index = 0; index < periodsForDisplay.Count; index++)
+                        {
+                            var periodIndex = index;
+                            <label class="nws-forecast-selector-option @(selectedPeriodIndex == periodIndex ? "is-selected" : string.Empty)">
+                                <input type="radio"
+                                       name="@selectorName"
+                                       checked="@(selectedPeriodIndex == periodIndex)"
+                                       @onchange="() => selectedPeriodIndex = periodIndex" />
+                                <span>@periodsForDisplay[periodIndex].Name</span>
+                            </label>
+                        }
+                    </div>
+                }
+                <div class="nws-forecast-strip @(UseMobileSelector ? "has-mobile-selector" : string.Empty)" aria-label="Forecast periods">
+                    @for (var index = 0; index < periodsForDisplay.Count; index++)
                     {
-                        @RenderPeriodCard(period)
+                        @RenderPeriodCard(periodsForDisplay[index], mobileUnselected: UseMobileSelector && index != selectedPeriodIndex)
                     }
                 </div>
             }
@@ -143,7 +159,12 @@
     [Parameter]
     public bool GroupByLocalDay { get; set; }
 
+    [Parameter]
+    public bool UseMobileSelector { get; set; }
+
     private List<NwsForecastPeriodData> periodsForDisplay = new();
+    private readonly string selectorName = $"forecast-period-{Guid.NewGuid():N}";
+    private int selectedPeriodIndex;
 
     protected override void OnParametersSet()
     {
@@ -151,6 +172,10 @@
             .OrderBy(p => p.StartTimeUtc ?? DateTime.MaxValue)
             .Take(Math.Max(1, MaxItems))
             .ToList() ?? new List<NwsForecastPeriodData>();
+        if (selectedPeriodIndex >= periodsForDisplay.Count)
+        {
+            selectedPeriodIndex = 0;
+        }
     }
 
     private RenderFragment RenderPeriodCard(
@@ -158,7 +183,8 @@
         bool showDayChip = false,
         string? dayLabelOverride = null,
         string? nameOverride = null,
-        bool compactContent = false) => @<article class="nws-forecast-period @(period.IsDaytime ? "is-day" : "is-night") @(ShowFlipPreview(period, compactContent) ? "has-preview" : string.Empty)"
+        bool compactContent = false,
+        bool mobileUnselected = false) => @<article class="nws-forecast-period @(period.IsDaytime ? "is-day" : "is-night") @(ShowFlipPreview(period, compactContent) ? "has-preview" : string.Empty) @(mobileUnselected ? "mobile-unselected" : string.Empty)"
                                                  tabindex="@(ShowFlipPreview(period, compactContent) ? "0" : null)"
                                                  title="@(ShowFlipPreview(period, compactContent) ? "Hover or tap to preview icon detail" : null)">
         @if (ShowFlipPreview(period, compactContent))

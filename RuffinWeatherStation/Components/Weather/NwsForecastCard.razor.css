@@ -32,6 +32,10 @@
     border-radius: 999px;
 }
 
+.nws-forecast-selector {
+    display: none;
+}
+
 .nws-forecast-matrix {
     display: grid;
     gap: 0.75rem;
@@ -399,6 +403,57 @@
 }
 
 @media (max-width: 576px) {
+    .nws-forecast-selector {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+        margin-bottom: 0.65rem;
+    }
+
+    .nws-forecast-selector-option {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        padding: 0.4rem;
+        border: 1px solid rgba(44, 89, 130, 0.3);
+        border-radius: 0.5rem;
+        background: #fff;
+        color: #184266;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+    }
+
+    .nws-forecast-selector-option.is-selected {
+        background: #2f5f8e;
+        border-color: #2f5f8e;
+        color: #fff;
+    }
+
+    .nws-forecast-selector-option:focus-within {
+        outline: 2px solid #174b78;
+        outline-offset: 2px;
+    }
+
+    .nws-forecast-selector-option input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+    }
+
+    .nws-forecast-strip.has-mobile-selector {
+        display: block;
+        overflow: visible;
+    }
+
+    .nws-forecast-strip.has-mobile-selector .mobile-unselected {
+        display: none;
+    }
+
     .nws-forecast-row-block {
         grid-template-columns: 1fr;
         gap: 0.45rem;
