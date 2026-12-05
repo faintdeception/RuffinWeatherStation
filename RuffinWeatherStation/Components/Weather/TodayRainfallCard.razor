@@ -31,7 +31,7 @@
                                     Fill="rgba(54, 162, 235, 0.7)">
                 </RadzenColumnSeries>
                 <RadzenCategoryAxis Formatter="@FormatRainfallTimestamp" />
-                <RadzenValueAxis>
+                <RadzenValueAxis Formatter="@FormatRainfallAxisValue">
                     <RadzenGridLines Visible="true" />
                     <RadzenAxisTitle Text="Rainfall (mm / in)" />
                 </RadzenValueAxis>
@@ -52,6 +52,11 @@
     [Parameter] public List<TodayRainfallDataPoint>? RainfallData { get; set; }
     [Parameter] public Func<DateTime, string> FormatDateTimeForUser { get; set; } = value => value.ToString("g");
     [Parameter] public Func<object, string> FormatRainfallTimestamp { get; set; } = value => value?.ToString() ?? string.Empty;
+
+    private static string FormatRainfallAxisValue(object value)
+    {
+        return value is double rainfall ? rainfall.ToString("0.####") : value?.ToString() ?? string.Empty;
+    }
 
     private static string FormatRainfallMillimetersAndInches(double millimeters)
     {
