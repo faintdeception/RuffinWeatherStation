@@ -19,7 +19,7 @@ az appservice plan create --name $appServicePlanName --resource-group $resourceG
 
 # Create Web App for API
 Write-Output "Creating Web App for API..."
-az webapp create --name $apiAppName --resource-group $resourceGroupName --plan $appServicePlanName --runtime "DOTNET:9.0"
+az webapp create --name $apiAppName --resource-group $resourceGroupName --plan $appServicePlanName --runtime "DOTNET:10.0"
 
 # Create Static Web App for Blazor Client
 Write-Output "Creating Static Web App for Blazor client..."

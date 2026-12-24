@@ -26,10 +26,21 @@ When moving from MongoDB to CosmosDB:
 
 ## Getting Started
 
+The API and Blazor client require an up-to-date .NET 10 SDK. Use .NET 10.0.16
+or later for the installed runtime.
+
 1. Clone the repository
 2. Configure your database connection strings as described above
 3. Run the API project: `dotnet run --project RuffinWeatherStation.Api`
 4. Run the Blazor WebAssembly project: `dotnet run --project RuffinWeatherStation`
+
+### Existing Azure API deployments
+
+The API is framework-dependent. When deploying the .NET 10 API, also update the
+existing App Service runtime stack to .NET 10 in Azure. Coordinate the runtime
+change and deployment because the API may be unavailable between them. The
+deployment script's runtime setting applies only when creating an app; it does
+not update an existing App Service.
 
 ## Garden Data
 
