@@ -5,8 +5,24 @@ using RuffinWeatherStation.Services;
 
 namespace RuffinWeatherStation.Pages;
 
-public partial class WeatherHome
+public partial class WeatherHome : IDisposable
 {
+    private static readonly string[] LoadingMessages =
+    [
+        "Loading weather data...",
+        "Still loading... the weather service might be waking up.",
+        "Okay, confession: we're on Azure's free tier.",
+        "We've asked the clouds very nicely for an update.",
+        "Still waiting. We promise we haven't forgotten about you.",
+        "We may have underestimated how long a cloud nap takes.",
+        "This is getting awkward. Thanks for sticking with us!"
+    ];
+
+    private readonly CancellationTokenSource loadingMessageCancellation = new();
+    private int loadingMessageIndex;
+    private bool disposed;
+    private string LoadingMessage => LoadingMessages[loadingMessageIndex];
+
     [Inject] private TemperatureService TemperatureService { get; set; } = default!;
     [Inject] private GardenDataService GardenDataService { get; set; } = default!;
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
@@ -57,18 +73,63 @@ public partial class WeatherHome
 
     protected override async Task OnInitializedAsync()
     {
-        // Get user's timezone first.
-        await GetUserTimeZone();
+        var loadingMessageTask = UpdateLoadingMessageAsync(loadingMessageCancellation.Token);
+        try
+        {
+            // Get user's timezone first.
+            await GetUserTimeZone();
 
-        await Task.WhenAll(
-            RefreshWhenLoaded(LoadData()),
-            RefreshWhenLoaded(LoadHistoricalDailyRecord()),
-            RefreshWhenLoaded(LoadPredictionData()),
-            RefreshWhenLoaded(LoadHomeAttentionAlerts()),
-            RefreshWhenLoaded(LoadHomeForecastSummary()),
-            RefreshWhenLoaded(AnalyzeRecentPeriod(analysisHours)),
-            RefreshWhenLoaded(LoadRecentRainfallAnalysis()),
-            RefreshWhenLoaded(AnalyzePeriod(analysisPeriod)));
+            await Task.WhenAll(
+                RefreshWhenLoaded(LoadData()),
+                RefreshWhenLoaded(LoadHistoricalDailyRecord()),
+                RefreshWhenLoaded(LoadPredictionData()),
+                RefreshWhenLoaded(LoadHomeAttentionAlerts()),
+                RefreshWhenLoaded(LoadHomeForecastSummary()),
+                RefreshWhenLoaded(AnalyzeRecentPeriod(analysisHours)),
+                RefreshWhenLoaded(LoadRecentRainfallAnalysis()),
+                RefreshWhenLoaded(AnalyzePeriod(analysisPeriod)));
+        }
+        finally
+        {
+            StopLoadingMessages();
+            await loadingMessageTask;
+        }
+    }
+
+    private async Task UpdateLoadingMessageAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (loadingMessageIndex < LoadingMessages.Length - 1)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
+                if (!isLoading || disposed)
+                {
+                    return;
+                }
+
+                loadingMessageIndex++;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    private void StopLoadingMessages()
+    {
+        if (!disposed)
+        {
+            loadingMessageCancellation.Cancel();
+        }
+    }
+
+    public void Dispose()
+    {
+        StopLoadingMessages();
+        disposed = true;
+        loadingMessageCancellation.Dispose();
     }
 
     private async Task RefreshWhenLoaded(Task loadingTask)

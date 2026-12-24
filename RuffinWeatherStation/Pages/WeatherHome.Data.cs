@@ -136,12 +136,15 @@ public partial class WeatherHome
 
             // Update the next cache refresh time estimation.
             nextCacheRefresh = DateTime.Now.Add(cacheDuration);
-            isLoading = false;
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Error loading weather data: {ex.Message}");
+        }
+        finally
+        {
             isLoading = false;
+            StopLoadingMessages();
         }
     }
 

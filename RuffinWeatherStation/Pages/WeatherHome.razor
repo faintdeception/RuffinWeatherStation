@@ -88,10 +88,8 @@ else
 @if (isLoading && measurement?.Fields == null)
 {
     <div class="text-center my-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
-        </div>
-        <p class="mt-2">Loading weather data...</p>
+        <div class="spinner-border text-primary" aria-hidden="true"></div>
+        <p class="mt-2" role="status" aria-live="polite" aria-atomic="true">@LoadingMessage</p>
     </div>
 }
 else if (measurement == null)
