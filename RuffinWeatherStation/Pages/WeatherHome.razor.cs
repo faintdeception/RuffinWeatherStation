@@ -9,19 +9,32 @@ public partial class WeatherHome : IDisposable
 {
     private static readonly string[] LoadingMessages =
     [
-        "Loading weather data...",
-        "Still loading... the weather service might be waking up.",
-        "Okay, confession: we're on Azure's free tier.",
-        "We've asked the clouds very nicely for an update.",
-        "Still waiting. We promise we haven't forgotten about you.",
-        "We may have underestimated how long a cloud nap takes.",
-        "This is getting awkward. Thanks for sticking with us!"
+        "I think the server is sleeping...",
+        "Waking up the server...",
+        "Discombobulating sensors...",
+        "Updating the list of suspicious clouds...",
+        "Forming clouds...",
+        "Checking the server's alarm clock...",
+        "Offering the server a cup of coffee...",
+        "Negotiating with the snooze button...",
+        "Polishing the rain gauge...",
+        "Untangling the wind...",
+        "Asking the sun to hold that pose...",
+        "Herding weather data into formation...",
+        "Convincing the thermometer to get out of bed...",
+        "Checking under the server's pillow...",
+        "Coaxing the humidity out of hiding...",
+        "Recalibrating our cloud whisperer...",
+        "Warming up the forecast machine...",
+        "Counting raindrops very carefully...",
+        "Sending a gentle breeze to wake the server...",
+        "Checking whether the weather is weathering..."
     ];
 
     private readonly CancellationTokenSource loadingMessageCancellation = new();
-    private int loadingMessageIndex;
+    private int loadingMessageIndex = -1;
     private bool disposed;
-    private string LoadingMessage => LoadingMessages[loadingMessageIndex];
+    private string LoadingMessage => loadingMessageIndex < 0 ? "Loading..." : LoadingMessages[loadingMessageIndex];
 
     [Inject] private TemperatureService TemperatureService { get; set; } = default!;
     [Inject] private GardenDataService GardenDataService { get; set; } = default!;
@@ -100,7 +113,7 @@ public partial class WeatherHome : IDisposable
     {
         try
         {
-            while (loadingMessageIndex < LoadingMessages.Length - 1)
+            while (true)
             {
                 await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
                 if (!isLoading || disposed)
@@ -108,7 +121,13 @@ public partial class WeatherHome : IDisposable
                     return;
                 }
 
-                loadingMessageIndex++;
+                var nextIndex = Random.Shared.Next(LoadingMessages.Length - (loadingMessageIndex >= 0 ? 1 : 0));
+                if (loadingMessageIndex >= 0 && nextIndex >= loadingMessageIndex)
+                {
+                    nextIndex++;
+                }
+
+                loadingMessageIndex = nextIndex;
                 await InvokeAsync(StateHasChanged);
             }
         }
